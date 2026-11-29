@@ -29,6 +29,10 @@ import { createCloudResume } from '@/lib/sync/resumes';
 import { parsePdfToResumeData } from '@/lib/import/pdfParser';
 import { parseWordToResumeData } from '@/lib/import/wordParser';
 import { parseImportedJson } from '@/lib/export/json';
+import {
+  ImportProgressModal,
+  ImportProgressState,
+} from '@/components/modals/ImportProgressModal';
 import { PageSize, ResumeData, TemplateConfig } from '@/types';
 
 type StartingPreset = 'tech' | 'academic' | 'blank' | 'pdf';
@@ -55,6 +59,13 @@ export default function CreateResumePage() {
   const importMenuRef = useRef<HTMLDivElement>(null);
   const [importMenuOpen, setImportMenuOpen] = useState(false);
   const [pdfParsing, setPdfParsing] = useState(false);
+  const [importProgress, setImportProgress] = useState<ImportProgressState>({
+    open: false,
+    fileName: '',
+    percent: 0,
+    status: '',
+    error: null,
+  });
   const [importedResume, setImportedResume] = useState<ResumeData | null>(null);
   const [importSummary, setImportSummary] = useState<string | null>(null);
 
@@ -133,25 +144,40 @@ export default function CreateResumePage() {
     setPdfParsing(true);
     setError(null);
     setImportSummary(null);
+    setImportProgress({
+      open: true,
+      fileName: file.name,
+      percent: 10,
+      status: 'Starting import...',
+      error: null,
+    });
+    const onProgress = (percent: number, status: string) => {
+      setImportProgress((prev) => ({ ...prev, percent, status }));
+    };
     try {
       if (kind === 'json') {
+        onProgress(40, 'Reading JSON backup...');
         const { resume: jsonResume, template: jsonTemplate } =
           await parseImportedJson(file);
+        onProgress(85, 'Creating resume workspace...');
         setImportedResume(jsonResume);
         setPreset('pdf');
         const finalTitle =
           title === 'My New Resume' && jsonResume.title ? jsonResume.title : title;
         setTitle(finalTitle);
+        onProgress(100, 'Backup restored! Opening studio...');
         await createAndOpenStudio(jsonResume, finalTitle, 'pdf', jsonTemplate);
       } else {
         const { data } =
           kind === 'pdf'
-            ? await parsePdfToResumeData(file, aiConfig)
-            : await parseWordToResumeData(file, aiConfig);
+            ? await parsePdfToResumeData(file, aiConfig, onProgress)
+            : await parseWordToResumeData(file, aiConfig, onProgress);
+        onProgress(95, 'Opening studio...');
         setImportedResume(data);
         setPreset('pdf');
         const finalTitle = title === 'My New Resume' && data.title ? data.title : title;
         setTitle(finalTitle);
+        onProgress(100, 'CV imported! Opening studio...');
         await createAndOpenStudio(data, finalTitle, 'pdf');
       }
     } catch (err) {
@@ -160,6 +186,7 @@ export default function CreateResumePage() {
           ? err.message
           : (err as { message?: string })?.message || `Failed to import ${kind.toUpperCase()}`;
       setError(msg);
+      setImportProgress((prev) => ({ ...prev, error: msg }));
       setPdfParsing(false);
     } finally {
       e.target.value = '';
@@ -464,6 +491,10 @@ export default function CreateResumePage() {
           </div>
         </form>
       </div>
+      <ImportProgressModal
+        state={importProgress}
+        onClose={() => setImportProgress((prev) => ({ ...prev, open: false }))}
+      />
     </div>
   );
 }

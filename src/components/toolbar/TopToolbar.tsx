@@ -28,6 +28,10 @@ import { parseWordToResumeData } from '@/lib/import/wordParser';
 import { getProviderMeta } from '@/lib/ai/providers';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { SyncStatusBadge } from './SyncStatusBadge';
+import {
+  ImportProgressModal,
+  ImportProgressState,
+} from '@/components/modals/ImportProgressModal';
 
 interface TopToolbarProps {
   onOpenAISettings: () => void;
@@ -66,6 +70,13 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
   const [importError, setImportError] = useState<string | null>(null);
   const [importMenuOpen, setImportMenuOpen] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
+  const [importProgress, setImportProgress] = useState<ImportProgressState>({
+    open: false,
+    fileName: '',
+    percent: 0,
+    status: '',
+    error: null,
+  });
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
 
@@ -104,16 +115,29 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
     if (!file) return;
     setImportError(null);
     setIsImporting(true);
+    setImportProgress({
+      open: true,
+      fileName: file.name,
+      percent: 10,
+      status: 'Starting import...',
+      error: null,
+    });
+    const onProgress = (percent: number, status: string) => {
+      setImportProgress((prev) => ({ ...prev, percent, status }));
+    };
     try {
       if (kind === 'json') {
+        onProgress(40, 'Reading JSON backup...');
         const { resume: importedResume, template: importedTemplate } =
           await parseImportedJson(file);
+        onProgress(85, 'Restoring resume & template...');
         importResumeBundle(importedResume, importedTemplate);
+        onProgress(100, 'Backup restored!');
       } else {
         const { data } =
           kind === 'pdf'
-            ? await parsePdfToResumeData(file, aiConfig)
-            : await parseWordToResumeData(file, aiConfig);
+            ? await parsePdfToResumeData(file, aiConfig, onProgress)
+            : await parseWordToResumeData(file, aiConfig, onProgress);
 
         const nextTemplate =
           data.languages && data.languages.length > 0
@@ -127,8 +151,13 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
 
         importResumeBundle(data, nextTemplate);
       }
+      setTimeout(() => {
+        setImportProgress((prev) => ({ ...prev, open: false }));
+      }, 650);
     } catch (err) {
-      setImportError(err instanceof Error ? err.message : `Failed to import ${kind.toUpperCase()}`);
+      const msg = err instanceof Error ? err.message : `Failed to import ${kind.toUpperCase()}`;
+      setImportError(msg);
+      setImportProgress((prev) => ({ ...prev, error: msg }));
     } finally {
       setIsImporting(false);
       e.target.value = '';
@@ -136,6 +165,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
   };
 
   return (
+    <>
     <header className="no-print h-14 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 sm:px-5 flex items-center justify-between gap-2 shrink-0">
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-2">
@@ -491,5 +521,10 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
         </div>
       </div>
     </header>
+    <ImportProgressModal
+      state={importProgress}
+      onClose={() => setImportProgress((prev) => ({ ...prev, open: false }))}
+    />
+    </>
   );
 };

@@ -1,5 +1,5 @@
 import { AIConfig, ResumeData } from '@/types';
-import { parseExtractedResumeText } from './pdfParser';
+import { ImportProgressCallback, parseExtractedResumeText } from './pdfParser';
 
 /**
  * Extracts text and hyperlinks from a Word (.docx) file using mammoth
@@ -7,7 +7,8 @@ import { parseExtractedResumeText } from './pdfParser';
  */
 export async function parseWordToResumeData(
   file: File,
-  aiConfig: AIConfig
+  aiConfig: AIConfig,
+  onProgress?: ImportProgressCallback
 ): Promise<{ data: ResumeData; usedAI: boolean }> {
   if (file.name.toLowerCase().endsWith('.doc')) {
     throw new Error(
@@ -15,9 +16,13 @@ export async function parseWordToResumeData(
     );
   }
 
+  onProgress?.(15, 'Loading Word document parser...');
   const mammoth = await import('mammoth');
+
+  onProgress?.(30, 'Reading Word (.docx) file...');
   const arrayBuffer = await file.arrayBuffer();
 
+  onProgress?.(45, 'Extracting text & embedded links...');
   const [rawResult, htmlResult] = await Promise.all([
     mammoth.extractRawText({ arrayBuffer }),
     mammoth.convertToHtml({ arrayBuffer }).catch(() => ({ value: '' })),
@@ -28,7 +33,6 @@ export async function parseWordToResumeData(
     throw new Error('Could not extract readable text from this Word document.');
   }
 
-  // Extract any embedded hyperlinks from the HTML conversion
   const linkSet = new Set<string>();
   const hrefRegex = /href="([^"]+)"/gi;
   let match: RegExpExecArray | null;
@@ -39,5 +43,12 @@ export async function parseWordToResumeData(
     }
   }
 
-  return parseExtractedResumeText(rawText, Array.from(linkSet), aiConfig);
+  const result = await parseExtractedResumeText(
+    rawText,
+    Array.from(linkSet),
+    aiConfig,
+    onProgress
+  );
+  onProgress?.(100, 'CV imported successfully!');
+  return result;
 }

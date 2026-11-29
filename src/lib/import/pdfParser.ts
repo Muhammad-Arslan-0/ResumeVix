@@ -91,16 +91,25 @@ export interface ExtractedPdfContent {
   links: string[];
 }
 
-export async function extractTextFromPdf(file: File): Promise<ExtractedPdfContent> {
+export type ImportProgressCallback = (percent: number, status: string) => void;
+
+export async function extractTextFromPdf(
+  file: File,
+  onProgress?: ImportProgressCallback
+): Promise<ExtractedPdfContent> {
+  onProgress?.(10, 'Loading PDF parser...');
   const pdfjs = await import('pdfjs-dist');
   pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
+  onProgress?.(20, 'Reading PDF document...');
   const buffer = await file.arrayBuffer();
   const doc = await pdfjs.getDocument({ data: buffer }).promise;
   const pages: string[] = [];
   const links: string[] = [];
 
   for (let i = 1; i <= doc.numPages; i++) {
+    const pagePct = 25 + Math.round((i / Math.max(1, doc.numPages)) * 25);
+    onProgress?.(pagePct, `Extracting text & links (page ${i} of ${doc.numPages})...`);
     const page = await doc.getPage(i);
     const [content, annotations] = await Promise.all([
       page.getTextContent(),
@@ -628,8 +637,16 @@ export function parseResumeTextHeuristic(
 export async function parseExtractedResumeText(
   rawText: string,
   links: string[],
-  aiConfig: AIConfig
+  aiConfig: AIConfig,
+  onProgress?: ImportProgressCallback
 ): Promise<{ data: ResumeData; usedAI: boolean }> {
+  const hasKey = Boolean(aiConfig.apiKey.trim()) || aiConfig.provider === 'custom';
+  onProgress?.(
+    60,
+    hasKey
+      ? 'Structuring CV sections with AI...'
+      : 'Parsing profile, experience, education & skills...'
+  );
   const systemPrompt = `You are an expert resume & academic CV parser.
 Extract structured details from the provided CV text and embedded links into valid JSON matching:
 {
@@ -730,21 +747,28 @@ Preserve factual details accurately.`;
       customSections: {},
     };
 
+    onProgress?.(95, 'Finalizing imported CV...');
     return { data, usedAI: true };
   } catch {
-    return { data: parseResumeTextHeuristic(rawText, links), usedAI: false };
+    onProgress?.(85, 'Applying fast structural parser...');
+    const data = parseResumeTextHeuristic(rawText, links);
+    onProgress?.(95, 'Finalizing imported CV...');
+    return { data, usedAI: false };
   }
 }
 
 export async function parsePdfToResumeData(
   file: File,
-  aiConfig: AIConfig
+  aiConfig: AIConfig,
+  onProgress?: ImportProgressCallback
 ): Promise<{ data: ResumeData; usedAI: boolean }> {
-  const { text: rawText, links } = await extractTextFromPdf(file);
+  const { text: rawText, links } = await extractTextFromPdf(file, onProgress);
   if (!rawText || rawText.length < 20) {
     throw new Error(
       'Could not extract selectable text from this PDF. Please ensure it is not a scanned image.'
     );
   }
-  return parseExtractedResumeText(rawText, links, aiConfig);
+  const result = await parseExtractedResumeText(rawText, links, aiConfig, onProgress);
+  onProgress?.(100, 'CV imported successfully!');
+  return result;
 }
