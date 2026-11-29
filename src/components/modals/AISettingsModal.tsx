@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ExternalLink, Eye, EyeOff, KeyRound, Loader2, RefreshCw, ShieldCheck, X } from 'lucide-react';
+import { ExternalLink, Eye, EyeOff, KeyRound, Loader2, RefreshCw, ShieldCheck, Trash2, X } from 'lucide-react';
 import { useResumeStore } from '@/store/useResumeStore';
 import { AI_PROVIDERS, getProviderMeta } from '@/lib/ai/providers';
 import { AIProviderId } from '@/types';
@@ -18,8 +18,17 @@ export const AISettingsModal: React.FC<AISettingsModalProps> = ({ open, onClose 
   const [liveModels, setLiveModels] = useState<string[] | null>(null);
   const [fetchingModels, setFetchingModels] = useState(false);
   const [modelFetchError, setModelFetchError] = useState<string | null>(null);
+  const [keyRemovedNotice, setKeyRemovedNotice] = useState(false);
 
   if (!open) return null;
+
+  const handleRemoveKey = () => {
+    setAIConfig({ apiKey: '' });
+    setLiveModels(null);
+    setModelFetchError(null);
+    setShowKey(false);
+    setKeyRemovedNotice(true);
+  };
 
   const meta = getProviderMeta(aiConfig.provider);
   const displayedModels = liveModels && liveModels.length > 0 ? liveModels : meta.models;
@@ -214,7 +223,10 @@ export const AISettingsModal: React.FC<AISettingsModalProps> = ({ open, onClose 
               <input
                 type={showKey ? 'text' : 'password'}
                 value={aiConfig.apiKey}
-                onChange={(e) => setAIConfig({ apiKey: e.target.value })}
+                onChange={(e) => {
+                  setKeyRemovedNotice(false);
+                  setAIConfig({ apiKey: e.target.value });
+                }}
                 placeholder={meta.keyPlaceholder}
                 className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 pr-9 font-mono text-[11px]"
               />
@@ -252,7 +264,23 @@ export const AISettingsModal: React.FC<AISettingsModalProps> = ({ open, onClose 
           </div>
         </div>
 
-        <div className="px-5 py-3 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-800 flex justify-end">
+        <div className="px-5 py-3 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+          <div>
+            {aiConfig.apiKey.trim() ? (
+              <button
+                type="button"
+                onClick={handleRemoveKey}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-900/60 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 text-xs font-medium transition"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Remove API Key</span>
+              </button>
+            ) : keyRemovedNotice ? (
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                API key removed from browser.
+              </span>
+            ) : null}
+          </div>
           <button
             type="button"
             onClick={onClose}

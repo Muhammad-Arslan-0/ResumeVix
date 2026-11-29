@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useDeferredValue, useEffect, useRef, useState } from 'react';
 import {
   DndContext,
   closestCenter,
@@ -39,8 +39,9 @@ import {
 import { useResumeStore } from '@/store/useResumeStore';
 import { TEMPLATE_REGISTRY } from '@/templates/registry';
 import { ACCENT_PALETTES, CURATED_FONTS } from '@/lib/fonts';
-import { DensityLevel, SectionType, TemplateCategory } from '@/types';
+import { DensityLevel, ResumeData, SectionType, TemplateCategory, TemplateConfig } from '@/types';
 import { DragHandle, SortableWrapper } from '@/components/editor/SortableWrapper';
+import { ResumeThumbnail } from '@/components/preview/ResumeThumbnail';
 
 type CustomizeSection =
   | 'document'
@@ -100,7 +101,48 @@ function getSectionIcon(type: SectionType) {
   }
 }
 
+const LazyTemplateThumb: React.FC<{
+  resume: ResumeData;
+  config: TemplateConfig;
+}> = React.memo(({ resume, config }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || visible) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '250px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [visible]);
+
+  return (
+    <div ref={ref} className="w-[74px] shrink-0">
+      {visible ? (
+        <ResumeThumbnail resume={resume} template={config} />
+      ) : (
+        <div
+          className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/60"
+          style={{ aspectRatio: config.pageSize === 'A4' ? '210 / 297' : '215.9 / 279.4' }}
+        />
+      )}
+    </div>
+  );
+});
+
+LazyTemplateThumb.displayName = 'LazyTemplateThumb';
+
 export const DesignPanel: React.FC = () => {
+  const resume = useResumeStore((s) => s.resume);
+  const deferredResume = useDeferredValue(resume);
   const template = useResumeStore((s) => s.template);
   const switchTemplate = useResumeStore((s) => s.switchTemplate);
   const setPageSize = useResumeStore((s) => s.setPageSize);
@@ -258,27 +300,38 @@ export const DesignPanel: React.FC = () => {
                 </button>
               ))}
             </div>
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {filteredTemplates.map((t) => {
                 const isActive = template.templateId === t.id;
+                const previewConfig: TemplateConfig = {
+                  ...template,
+                  templateId: t.id,
+                  style: {
+                    ...template.style,
+                    ...t.defaultStyle,
+                  },
+                };
                 return (
                   <button
                     key={t.id}
                     type="button"
                     onClick={() => switchTemplate(t.id)}
-                    className={`w-full text-left p-3 rounded-xl border transition ${
+                    className={`w-full text-left p-2.5 rounded-xl border transition flex items-start gap-3 ${
                       isActive
                         ? 'border-teal-600 bg-teal-50/70 dark:bg-teal-950/30 ring-1 ring-teal-600'
                         : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 bg-white dark:bg-slate-900'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-1 font-semibold">
-                      <span>{t.name}</span>
-                      {isActive && <Check className="w-3.5 h-3.5 text-teal-600 shrink-0" />}
+                    <LazyTemplateThumb resume={deferredResume} config={previewConfig} />
+                    <div className="min-w-0 flex-1 py-0.5">
+                      <div className="flex items-center justify-between gap-1 font-semibold">
+                        <span className="truncate">{t.name}</span>
+                        {isActive && <Check className="w-3.5 h-3.5 text-teal-600 shrink-0" />}
+                      </div>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-3">
+                        {t.description}
+                      </p>
                     </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                      {t.description}
-                    </p>
                   </button>
                 );
               })}
