@@ -28,9 +28,16 @@ export const DesignBySelfPanel: React.FC<{ onOpenSettings: () => void }> = ({
   const [error, setError] = useState<string | null>(null);
   const [lastRationale, setLastRationale] = useState<string | null>(null);
 
+  const hasKey = Boolean(aiConfig.apiKey.trim()) || aiConfig.provider === 'custom';
+
   const handleRun = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!prompt.trim() || loading) return;
+    if (!hasKey) {
+      setError('Please add your API key in AI Settings first to use AI features.');
+      onOpenSettings();
+      return;
+    }
     setError(null);
     setLoading(true);
     try {
@@ -68,6 +75,19 @@ export const DesignBySelfPanel: React.FC<{ onOpenSettings: () => void }> = ({
           refine content.
         </p>
       </div>
+
+      {!hasKey && (
+        <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200">
+          <span>Add your own API key (Gemini, OpenAI, Claude, etc.) to enable AI features.</span>
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            className="shrink-0 px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-medium transition"
+          >
+            Add API Key
+          </button>
+        </div>
+      )}
 
       <form onSubmit={handleRun} className="space-y-2.5">
         <textarea
