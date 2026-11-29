@@ -15,6 +15,7 @@ import { useResumeStore } from '@/store/useResumeStore';
 import { useCloudAutoSave } from '@/hooks/useCloudAutoSave';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase/client';
 import { AuthGate } from '@/components/auth/AuthGate';
+import { ResumeThumbnail } from '@/components/preview/ResumeThumbnail';
 import { getTemplateMeta } from '@/templates/registry';
 import {
   CloudResumeRecord,
@@ -151,19 +152,34 @@ export default function DashboardPage() {
         </div>
 
         {!authUser ? (
-          <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-4">
-            <div>
-              <h2 className="font-semibold text-sm">{resume.title}</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Template: {template.templateId} • Local Browser Storage
-              </p>
-            </div>
+          <div className="max-w-xs rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden flex flex-col">
             <Link
               href="/"
-              className="px-3.5 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-medium"
+              className="group relative block p-3 bg-slate-100/80 dark:bg-slate-950/60 border-b border-slate-100 dark:border-slate-800"
             >
-              Open in Editor
+              <div className="max-w-[150px] mx-auto">
+                <ResumeThumbnail resume={resume} template={template} />
+              </div>
+              <span className="absolute inset-0 flex items-center justify-center bg-slate-900/0 group-hover:bg-slate-900/15 transition">
+                <span className="opacity-0 group-hover:opacity-100 transition px-3 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-medium shadow">
+                  Open in Editor
+                </span>
+              </span>
             </Link>
+            <div className="p-4 flex items-center justify-between gap-3">
+              <div>
+                <h2 className="font-semibold text-sm line-clamp-1">{resume.title}</h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Template: {getTemplateMeta(template.templateId).name} • Local Draft
+                </p>
+              </div>
+              <Link
+                href="/"
+                className="text-xs font-medium text-teal-600 dark:text-teal-400 hover:underline shrink-0"
+              >
+                Open
+              </Link>
+            </div>
           </div>
         ) : loading ? (
           <div className="flex items-center justify-center py-16 text-slate-500 gap-2 text-xs">
@@ -187,23 +203,49 @@ export default function DashboardPage() {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {cloudResumes.map((item) => (
               <div
                 key={item.id}
-                className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col justify-between gap-4"
+                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden flex flex-col justify-between shadow-xs hover:shadow-md transition-shadow"
               >
-                <div>
-                  <h2 className="font-semibold text-sm line-clamp-1">{item.title}</h2>
-                  <p className="text-xs text-slate-500 mt-1">
-                    Template: <span className="font-medium">{getTemplateMeta(item.template_id).name}</span>
-                  </p>
-                  <p className="text-[11px] text-slate-400 mt-1">
-                    Updated {new Date(item.updated_at).toLocaleDateString()}
-                  </p>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    loadCloudResume(item.id, item.resume_data, item.template_config);
+                    router.push('/');
+                  }}
+                  aria-label={`Open ${item.title} in editor`}
+                  className="group relative w-full p-3 bg-slate-100/80 dark:bg-slate-950/60 border-b border-slate-100 dark:border-slate-800 text-left cursor-pointer"
+                >
+                  <div className="max-w-[150px] mx-auto">
+                    <ResumeThumbnail
+                      resume={item.resume_data}
+                      template={item.template_config}
+                    />
+                  </div>
+                  <span className="absolute inset-0 flex items-center justify-center bg-slate-900/0 group-hover:bg-slate-900/15 transition">
+                    <span className="opacity-0 group-hover:opacity-100 transition px-3 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-medium shadow">
+                      Open Editor
+                    </span>
+                  </span>
+                </button>
 
-                <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div className="p-4 flex flex-col gap-3">
+                  <div>
+                    <h2 className="font-semibold text-sm line-clamp-1">{item.title}</h2>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Template:{' '}
+                      <span className="font-medium">
+                        {getTemplateMeta(item.template_id).name}
+                      </span>
+                    </p>
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      Updated {new Date(item.updated_at).toLocaleDateString()}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
                   <button
                     type="button"
                     onClick={() => {
@@ -232,6 +274,7 @@ export default function DashboardPage() {
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
+                  </div>
                   </div>
                 </div>
               </div>
