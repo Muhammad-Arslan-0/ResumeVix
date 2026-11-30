@@ -292,9 +292,15 @@ function TemplateHeader({
             <span
               key={idx}
               style={separator === 'icon' ? { color: 'var(--rv-text)' } : undefined}
-              className="inline-flex items-center gap-1.5"
+              className={`${
+                detailsGrid ? 'flex items-start' : 'inline-flex items-center'
+              } gap-1.5 min-w-0 max-w-full`}
             >
-              {separator === 'icon' && renderIconBadge(chip.icon)}
+              {separator === 'icon' && (
+                <span className={detailsGrid ? 'mt-0.5 shrink-0' : 'shrink-0'}>
+                  {renderIconBadge(chip.icon)}
+                </span>
+              )}
               {separator === 'bullet' && idx > 0 && !detailsGrid && (
                 <span className="opacity-50 mr-1">•</span>
               )}
@@ -306,12 +312,12 @@ function TemplateHeader({
                   href={chip.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:underline"
+                  className="hover:underline min-w-0 break-words [overflow-wrap:anywhere]"
                 >
                   {chip.text}
                 </a>
               ) : (
-                <span>{chip.text}</span>
+                <span className="min-w-0 break-words [overflow-wrap:anywhere]">{chip.text}</span>
               )}
             </span>
           ))}
@@ -353,7 +359,7 @@ function TemplateHeader({
             )}
           </div>
         </div>
-        <div className="text-right text-[0.86em] text-[var(--rv-muted)] space-y-0.5 shrink-0">
+        <div className="text-right text-[0.86em] text-[var(--rv-muted)] space-y-0.5 min-w-0 max-w-[48%] break-words [overflow-wrap:anywhere]">
           {profile.email && <div>{profile.email}</div>}
           {profile.phone && <div>{profile.phone}</div>}
           {profile.location && <div>{profile.location}</div>}
