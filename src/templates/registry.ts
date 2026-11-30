@@ -436,6 +436,64 @@ export const TEMPLATE_REGISTRY: TemplateDefinition[] = [
       marginMm: 13,
     },
   },
+  {
+    id: 'europass-classic',
+    name: 'Europass Classic',
+    category: 'academic',
+    description:
+      'Official European CV structure with left-rail dates, Europass blue headings, and clear profile photo support.',
+    layout: 'single-column',
+    atsScore: 'ATS Friendly',
+    variant: 'academic-ruled',
+    entryLayout: 'date-left-rail',
+    headerStyle: 'left',
+    defaultStyle: {
+      fontFamily: 'Inter',
+      headingFontFamily: 'Inter',
+      accentColor: '#0e4d92',
+      density: 'standard',
+      marginMm: 14,
+      fontSizePt: 10,
+      lineHeight: 1.4,
+      accentTargets: {
+        name: true,
+        headings: true,
+        headerIcons: true,
+        dates: true,
+      },
+      headerConfig: {
+        detailsSeparator: 'icon',
+        iconStyle: 'outline-circle',
+        detailsLayout: 'grid',
+      },
+    },
+  },
+  {
+    id: 'europass-modern',
+    name: 'Europass Modern Sidebar',
+    category: 'executive',
+    description:
+      'Contemporary two-column European CV layout with left sidebar for skills/education and Europass blue accents.',
+    layout: 'two-column-left',
+    atsScore: 'ATS Friendly',
+    variant: 'modern-accent',
+    headerStyle: 'split',
+    sidebarRatio: '30% 1fr',
+    defaultStyle: {
+      fontFamily: 'Inter',
+      headingFontFamily: 'Inter',
+      accentColor: '#0e4d92',
+      density: 'standard',
+      marginMm: 13,
+      fontSizePt: 9.8,
+      lineHeight: 1.38,
+      accentTargets: {
+        name: true,
+        headings: true,
+        headerIcons: true,
+      },
+    },
+  },
 ];
 
 export function getTemplateMeta(id: string): TemplateDefinition {
