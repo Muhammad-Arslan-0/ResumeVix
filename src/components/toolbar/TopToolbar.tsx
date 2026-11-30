@@ -60,7 +60,6 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
   const toggleEditorTheme = useResumeStore((s) => s.toggleEditorTheme);
   const updateResumeTitle = useResumeStore((s) => s.updateResumeTitle);
   const setPageSize = useResumeStore((s) => s.setPageSize);
-  const loadPreset = useResumeStore((s) => s.loadPreset);
   const importResumeBundle = useResumeStore((s) => s.importResumeBundle);
   const undo = useResumeStore((s) => s.undo);
   const redo = useResumeStore((s) => s.redo);
@@ -190,25 +189,6 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
             aria-label="Resume Title"
             className="hidden lg:block text-xs font-semibold tracking-tight text-slate-900 dark:text-white bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-950 focus:outline-none focus:ring-1 focus:ring-teal-500 rounded px-2 py-1 w-40 xl:w-52 truncate"
           />
-        </div>
-
-        <div className="hidden xl:flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-xs">
-          <button
-            type="button"
-            onClick={() => loadPreset('tech')}
-            className="px-2.5 py-1 rounded-md hover:bg-white dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
-            title="Load Tech ATS Resume Preset"
-          >
-            Tech ATS
-          </button>
-          <button
-            type="button"
-            onClick={() => loadPreset('academic')}
-            className="px-2.5 py-1 rounded-md hover:bg-white dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
-            title="Load Academic CV Preset"
-          >
-            Academic CV
-          </button>
         </div>
 
         <div className="flex lg:hidden items-center gap-0.5 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-xs shrink-0">
