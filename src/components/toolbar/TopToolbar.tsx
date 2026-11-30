@@ -17,6 +17,7 @@ import {
   Moon,
   MoreVertical,
   Redo2,
+  Share2,
   Sparkles,
   Sun,
   Undo2,
@@ -33,6 +34,7 @@ import {
   ImportProgressModal,
   ImportProgressState,
 } from '@/components/modals/ImportProgressModal';
+import { ShareModal } from '@/components/modals/ShareModal';
 
 interface TopToolbarProps {
   onOpenAISettings: () => void;
@@ -82,6 +84,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
   });
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   useEffect(() => {
     if (!exportMenuOpen && !importMenuOpen && !mobileMenuOpen) return;
@@ -449,6 +452,16 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
           {editorTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
         </button>
 
+        <button
+          type="button"
+          onClick={() => setShareOpen(true)}
+          title="Share read-only preview link"
+          className="hidden lg:flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+        >
+          <Share2 className="w-3.5 h-3.5" />
+          <span>Share</span>
+        </button>
+
         <div ref={exportMenuRef} className="relative">
           <button
             type="button"
@@ -614,6 +627,20 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
                   type="button"
                   onClick={() => {
                     setMobileMenuOpen(false);
+                    setShareOpen(true);
+                  }}
+                  className="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>Share Link</span>
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
                     onOpenAISettings();
                   }}
                   className={`flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border ${
@@ -669,6 +696,12 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
     <ImportProgressModal
       state={importProgress}
       onClose={() => setImportProgress((prev) => ({ ...prev, open: false }))}
+    />
+    <ShareModal
+      open={shareOpen}
+      onClose={() => setShareOpen(false)}
+      resume={resume}
+      template={template}
     />
     </>
   );

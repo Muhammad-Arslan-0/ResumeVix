@@ -70,7 +70,11 @@ export async function downloadResumePdf(
   const pagesHtml = pageNodes
     .map((node) => {
       const clone = node.cloneNode(true) as HTMLElement;
-      clone.classList.add('rv-pdf-page-sheet');
+      if (node.style.height) {
+        clone.classList.add('rv-pdf-page-sheet');
+      } else {
+        clone.classList.add('rv-pdf-flow-sheet');
+      }
       return clone.outerHTML;
     })
     .join('\n');
@@ -111,6 +115,11 @@ export async function downloadResumePdf(
       .rv-pdf-page-sheet:last-child {
         break-after: auto;
         page-break-after: auto;
+      }
+      .rv-pdf-flow-sheet {
+        width: ${pageWidthMm} !important;
+        margin: 0 auto !important;
+        box-shadow: none !important;
       }
     </style>
   `;
