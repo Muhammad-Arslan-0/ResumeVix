@@ -432,16 +432,6 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
           {editorTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
         </button>
 
-        <button
-          type="button"
-          onClick={() => setShareOpen(true)}
-          title="Share read-only preview link"
-          className="hidden lg:flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-        >
-          <Share2 className="w-3.5 h-3.5" />
-          <span>Share</span>
-        </button>
-
         <div ref={exportMenuRef} className="relative">
           <button
             type="button"
@@ -515,6 +505,26 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
                   <div className="font-medium">Save as JSON</div>
                   <div className="text-[10px] text-slate-500 dark:text-slate-400">
                     Portable resume backup
+                  </div>
+                </div>
+              </button>
+
+              <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setExportMenuOpen(false);
+                  setShareOpen(true);
+                }}
+                className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+              >
+                <Share2 className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
+                <div>
+                  <div className="font-medium">Share Preview Link</div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                    Read-only URL for others
                   </div>
                 </div>
               </button>
@@ -600,20 +610,6 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
                   <option value="A4">A4</option>
                   <option value="LETTER">US Letter</option>
                 </select>
-              </div>
-
-              <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    setShareOpen(true);
-                  }}
-                  className="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
-                >
-                  <Share2 className="w-3.5 h-3.5" />
-                  <span>Share Link</span>
-                </button>
               </div>
 
               <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
