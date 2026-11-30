@@ -35,11 +35,9 @@ export async function encodeSharePayload(
   const rawBytes = new TextEncoder().encode(json);
 
   if (typeof CompressionStream !== 'undefined') {
-    const cs = new CompressionStream('gzip');
-    const writer = cs.writable.getWriter();
-    await writer.write(rawBytes);
-    await writer.close();
-    const compressed = await new Response(cs.readable).arrayBuffer();
+    const compressed = await new Response(
+      new Blob([rawBytes]).stream().pipeThrough(new CompressionStream('gzip'))
+    ).arrayBuffer();
     return `gz.${toBase64Url(new Uint8Array(compressed))}`;
   }
 
@@ -59,11 +57,11 @@ export async function decodeSharePayload(
     if (typeof DecompressionStream === 'undefined') {
       throw new Error('Your browser does not support compressed share links.');
     }
-    const ds = new DecompressionStream('gzip');
-    const writer = ds.writable.getWriter();
-    await writer.write(bytes as unknown as BufferSource);
-    await writer.close();
-    const decompressed = await new Response(ds.readable).arrayBuffer();
+    const decompressed = await new Response(
+      new Blob([bytes as unknown as BlobPart]).stream().pipeThrough(
+        new DecompressionStream('gzip')
+      )
+    ).arrayBuffer();
     jsonStr = new TextDecoder().decode(decompressed);
   } else {
     jsonStr = new TextDecoder().decode(bytes);
