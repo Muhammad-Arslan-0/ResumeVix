@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   DndContext,
   closestCenter,
@@ -16,6 +16,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import {
+  Camera,
   ChevronDown,
   ChevronRight,
   Eye,
@@ -234,6 +235,34 @@ export const ContentEditor: React.FC<{ onOpenSettings: () => void }> = ({
   const [editingCustomId, setEditingCustomId] = useState<string | null>(null);
   const [openCustomLinkId, setOpenCustomLinkId] = useState<string | null>(null);
   const [openProjectLinkId, setOpenProjectLinkId] = useState<string | null>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSize = 320;
+        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+          updateProfile({ photoUrl: dataUrl, showPhoto: true });
+        }
+      };
+      if (typeof reader.result === 'string') {
+        img.src = reader.result;
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
   const [addSectionOpen, setAddSectionOpen] = useState(false);
   const [aiBusyId, setAiBusyId] = useState<string | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
@@ -1568,28 +1597,91 @@ export const ContentEditor: React.FC<{ onOpenSettings: () => void }> = ({
         </button>
         {expanded.profile && (
           <div className="p-3.5 space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Full name
-                </label>
-                <input
-                  value={resume.profile.fullName}
-                  onChange={(e) => updateProfile({ fullName: e.target.value })}
-                  placeholder="Full Name"
-                  className={`${inputClass} font-medium`}
-                />
+            <div className="flex items-start gap-3">
+              <div className="flex-1 space-y-2.5 min-w-0">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Full name
+                  </label>
+                  <input
+                    value={resume.profile.fullName}
+                    onChange={(e) => updateProfile({ fullName: e.target.value })}
+                    placeholder="Full Name"
+                    className={`${inputClass} font-medium`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Professional title
+                  </label>
+                  <input
+                    value={resume.profile.headline}
+                    onChange={(e) => updateProfile({ headline: e.target.value })}
+                    placeholder="Headline / Target Role"
+                    className={inputClass}
+                  />
+                </div>
               </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Professional title
-                </label>
+
+              <div className="shrink-0 flex flex-col items-center gap-1">
+                <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                  Photo
+                </span>
                 <input
-                  value={resume.profile.headline}
-                  onChange={(e) => updateProfile({ headline: e.target.value })}
-                  placeholder="Headline / Target Role"
-                  className={inputClass}
+                  ref={photoInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoUpload}
+                  className="hidden"
                 />
+                <button
+                  type="button"
+                  onClick={() => photoInputRef.current?.click()}
+                  title={resume.profile.photoUrl ? 'Change Photo' : 'Upload Photo'}
+                  className="w-20 h-20 rounded-full border border-dashed border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/70 hover:border-teal-500 overflow-hidden flex items-center justify-center transition group"
+                >
+                  {resume.profile.photoUrl ? (
+                    <img
+                      src={resume.profile.photoUrl}
+                      alt="Profile"
+                      className={`w-full h-full object-cover ${
+                        resume.profile.showPhoto === false ? 'opacity-40 grayscale' : ''
+                      }`}
+                    />
+                  ) : (
+                    <Camera className="w-6 h-6 text-slate-400 group-hover:text-teal-600 transition" />
+                  )}
+                </button>
+                {resume.profile.photoUrl && (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateProfile({ showPhoto: resume.profile.showPhoto === false })
+                      }
+                      title={
+                        resume.profile.showPhoto === false
+                          ? 'Show photo on resume'
+                          : 'Hide photo on resume'
+                      }
+                      className="p-1 rounded border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-teal-600"
+                    >
+                      {resume.profile.showPhoto === false ? (
+                        <EyeOff className="w-3 h-3 opacity-50" />
+                      ) : (
+                        <Eye className="w-3 h-3 text-teal-600" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateProfile({ photoUrl: undefined, showPhoto: false })}
+                      title="Remove photo"
+                      className="p-1 rounded border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-red-500"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
 

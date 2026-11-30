@@ -33,6 +33,8 @@ export interface ProfileExtraDetail {
 export interface ProfileData {
   fullName: string;
   headline: string;
+  photoUrl?: string;
+  showPhoto?: boolean;
   email: string;
   phone: string;
   location: string;

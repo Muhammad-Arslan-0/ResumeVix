@@ -125,26 +125,37 @@ function TemplateHeader({
   const separator = hc.detailsSeparator || (headerStyle === 'icon-centered' ? 'icon' : 'bullet');
   const iconStyle = hc.iconStyle || 'outline-circle';
   const detailsGrid = hc.detailsLayout === 'grid';
+  const hasPhoto = Boolean(profile.photoUrl && profile.showPhoto !== false);
+  const photoEl = hasPhoto ? (
+    <img
+      src={profile.photoUrl}
+      alt={profile.fullName || 'Profile'}
+      className="w-16 h-16 rounded-full object-cover border border-gray-200 shrink-0"
+    />
+  ) : null;
 
   if (headerStyle === 'banner') {
     return (
       <header
-        className="mb-4 p-4 rounded-sm text-white"
+        className="mb-4 p-4 rounded-sm text-white flex items-center justify-between gap-4"
         style={{ backgroundColor: 'var(--rv-accent)' }}
       >
-        <h1 style={headingStyle} className="text-[1.9em] font-bold tracking-tight">
-          {profile.fullName || 'Your Name'}
-        </h1>
-        {profile.headline && (
-          <p className="text-[1.05em] opacity-90 mt-0.5">{profile.headline}</p>
-        )}
-        <div className="text-[0.86em] opacity-85 mt-2 flex flex-wrap gap-x-3 gap-y-0.5">
-          {[profile.email, profile.phone, profile.location, profile.website, profile.linkedin, profile.github]
-            .filter(Boolean)
-            .map((item, i) => (
-              <span key={i}>{item}</span>
-            ))}
+        <div className="min-w-0 flex-1">
+          <h1 style={headingStyle} className="text-[1.9em] font-bold tracking-tight">
+            {profile.fullName || 'Your Name'}
+          </h1>
+          {profile.headline && (
+            <p className="text-[1.05em] opacity-90 mt-0.5">{profile.headline}</p>
+          )}
+          <div className="text-[0.86em] opacity-85 mt-2 flex flex-wrap gap-x-3 gap-y-0.5">
+            {[profile.email, profile.phone, profile.location, profile.website, profile.linkedin, profile.github]
+              .filter(Boolean)
+              .map((item, i) => (
+                <span key={i}>{item}</span>
+              ))}
+          </div>
         </div>
+        {photoEl}
       </header>
     );
   }
@@ -231,13 +242,17 @@ function TemplateHeader({
 
     return (
       <header className={`${isCentered ? 'text-center' : 'text-left'} pb-3 mb-3`}>
-        <div
-          className={
-            titleSameLine
-              ? `flex flex-wrap items-baseline gap-x-2.5 ${isCentered ? 'justify-center' : ''}`
-              : ''
-          }
-        >
+        {photoEl && isCentered && (
+          <div className="flex justify-center mb-2">{photoEl}</div>
+        )}
+        <div className={photoEl && !isCentered ? 'flex items-center justify-between gap-4' : ''}>
+          <div
+            className={
+              titleSameLine
+                ? `flex flex-wrap items-baseline gap-x-2.5 ${isCentered ? 'justify-center' : ''}`
+                : ''
+            }
+          >
           <h1
             style={{
               ...headingStyle,
@@ -262,6 +277,8 @@ function TemplateHeader({
               {profile.headline}
             </p>
           )}
+          </div>
+          {photoEl && !isCentered && photoEl}
         </div>
 
         <div
@@ -306,6 +323,7 @@ function TemplateHeader({
   if (headerStyle === 'centered') {
     return (
       <header className="text-center border-b-2 border-[var(--rv-accent)] pb-3 mb-4">
+        {photoEl && <div className="flex justify-center mb-2">{photoEl}</div>}
         <h1 style={headingStyle} className="text-[1.85em] font-bold tracking-tight">
           {profile.fullName || 'Your Name'}
         </h1>
@@ -322,15 +340,18 @@ function TemplateHeader({
   if (headerStyle === 'split') {
     return (
       <header className="flex justify-between items-end border-b-2 border-[var(--rv-accent)] pb-3 mb-4 gap-4">
-        <div>
-          <h1 style={headingStyle} className="text-[1.8em] font-bold tracking-tight">
-            {profile.fullName || 'Your Name'}
-          </h1>
-          {profile.headline && (
-            <p className="text-[1.02em] text-[var(--rv-accent)] font-medium mt-0.5">
-              {profile.headline}
-            </p>
-          )}
+        <div className="flex items-center gap-3">
+          {photoEl}
+          <div>
+            <h1 style={headingStyle} className="text-[1.8em] font-bold tracking-tight">
+              {profile.fullName || 'Your Name'}
+            </h1>
+            {profile.headline && (
+              <p className="text-[1.02em] text-[var(--rv-accent)] font-medium mt-0.5">
+                {profile.headline}
+              </p>
+            )}
+          </div>
         </div>
         <div className="text-right text-[0.86em] text-[var(--rv-muted)] space-y-0.5 shrink-0">
           {profile.email && <div>{profile.email}</div>}
@@ -344,18 +365,21 @@ function TemplateHeader({
 
   // Default: left
   return (
-    <header className="border-b border-gray-300 pb-2.5 mb-3.5">
-      <h1 style={headingStyle} className="text-[1.75em] font-bold tracking-tight">
-        {profile.fullName || 'Your Name'}
-      </h1>
-      {profile.headline && (
-        <p className="text-[1.02em] text-[var(--rv-accent)] font-medium mt-0.5">
-          {profile.headline}
-        </p>
-      )}
-      <div className="mt-1">
-        <ContactLine data={data} />
+    <header className="border-b border-gray-300 pb-2.5 mb-3.5 flex items-center justify-between gap-4">
+      <div className="min-w-0 flex-1">
+        <h1 style={headingStyle} className="text-[1.75em] font-bold tracking-tight">
+          {profile.fullName || 'Your Name'}
+        </h1>
+        {profile.headline && (
+          <p className="text-[1.02em] text-[var(--rv-accent)] font-medium mt-0.5">
+            {profile.headline}
+          </p>
+        )}
+        <div className="mt-1">
+          <ContactLine data={data} />
+        </div>
       </div>
+      {photoEl}
     </header>
   );
 }
